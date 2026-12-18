@@ -1,46 +1,42 @@
-# Stage 1: build the React SPA
-FROM node:22-bookworm-slim AS frontend
+# syntax=docker/dockerfile:1
+# Imágenes oficiales multi-arquitectura (linux/arm64 en la Raspberry Pi y linux/amd64 en un PC).
 
-WORKDIR /app
-
+FROM node:22-bookworm-slim AS webbuild
+WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
-
 COPY index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json ./
 COPY public ./public
 COPY src ./src
-
 RUN npm run build
 
-# Stage 2: Python runtime (sync + static server)
-FROM python:3.12-slim-bookworm
+FROM nginx:1.27-alpine AS web
+COPY deploy/nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=webbuild /src/dist /usr/share/nginx/html
 
+FROM python:3.12-slim-bookworm AS api
 WORKDIR /app
-
-# Non-root user; garth tokens live in /home/app/.garth
-RUN useradd --create-home --uid 1000 --shell /bin/bash app
-
-COPY fetch/requirements.txt /app/fetch/requirements.txt
-RUN pip install --no-cache-dir -r /app/fetch/requirements.txt
-
+RUN useradd --create-home --uid 1000 --shell /bin/bash app \
+    && apt-get update \
+    && apt-get install -y --no-install-recommends util-linux \
+    && rm -rf /var/lib/apt/lists/*
+COPY api/requirements.txt /tmp/api-requirements.txt
+COPY fetch/requirements.txt /tmp/fetch-requirements.txt
+RUN pip install --no-cache-dir -r /tmp/api-requirements.txt -r /tmp/fetch-requirements.txt
+COPY api /app/api
 COPY fetch /app/fetch
-COPY --from=frontend /app/dist /app/dist
-
-RUN mkdir -p /app/public/data /home/app/.garth \
-    && chown -R app:app /app /home/app/.garth \
-    && chmod +x /app/fetch/entrypoint.sh
-
-ENV HOME=/home/app \
-    HOST=0.0.0.0 \
-    PORT=8787 \
-    SYNC_INTERVAL_SECONDS=900 \
-    PYTHONUNBUFFERED=1
-
-# Entrypoint starts as root to chown mounted volumes, then drops to user app.
-USER root
-
-EXPOSE 8787
-
-VOLUME ["/app/public/data", "/home/app/.garth"]
-
-ENTRYPOINT ["/app/fetch/entrypoint.sh"]
+COPY deploy/entrypoint.sh /entrypoint.sh
+COPY --from=webbuild /src/dist /app/dist
+RUN chmod +x /entrypoint.sh \
+    && mkdir -p /data \
+    && chown -R app:app /app /data
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app \
+    DATABASE_PATH=/data/endurance.db \
+    DATA_DIR=/data \
+    GARMIN_TOKEN_DIR=/data/garmin \
+    TZ=Europe/Madrid
+VOLUME ["/data"]
+EXPOSE 8000
+ENTRYPOINT ["/entrypoint.sh"]
+CMD ["uvicorn", "api.app.main:app", "--host", "0.0.0.0", "--port", "8000"]

@@ -1,0 +1,1 @@
+"""Sincronización con Garmin Connect."""

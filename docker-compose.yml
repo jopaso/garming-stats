@@ -1,22 +1,64 @@
 services:
-  garmin-stats:
-    build: .
-    container_name: garmin-stats
+  web:
+    build:
+      context: .
+      target: web
     restart: unless-stopped
     ports:
-      - "8787:8787"
+      - "${WEB_PORT:-8080}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
     env_file:
       - .env
     environment:
-      SYNC_INTERVAL_SECONDS: "900"
-      PORT: "8787"
-      HOST: "0.0.0.0"
-    # Docker on Raspberry Pi often fails to resolve external hosts (Garmin SSO).
+      DATABASE_PATH: /data/endurance.db
+      DATA_DIR: /data
+      GARMIN_TOKEN_DIR: /data/garmin
+      TZ: ${TZ:-Europe/Madrid}
+    volumes:
+      - endurance-data:/data
     dns:
       - 1.1.1.1
       - 8.8.8.8
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  sync:
+    build:
+      context: .
+      target: api
+    restart: unless-stopped
+    command: ["python", "-m", "fetch.scheduler"]
+    env_file:
+      - .env
+    environment:
+      DATABASE_PATH: /data/endurance.db
+      DATA_DIR: /data
+      GARMIN_TOKEN_DIR: /data/garmin
+      TZ: ${TZ:-Europe/Madrid}
+      SYNC_INTERVAL_SECONDS: ${SYNC_INTERVAL_SECONDS:-900}
+      HEALTH_SYNC_HOURS: ${HEALTH_SYNC_HOURS:-7,21}
     volumes:
-      # Use the host folder so data you already downloaded is visible
-      - ./public/data:/app/public/data
-      # Session tokens (login cache)
-      - ./data/garth:/home/app/.garth
+      - endurance-data:/data
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  endurance-data:

@@ -1,55 +1,33 @@
-import { useEffect } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
-import { useActivityStore } from './stores/activityStore'
-import Sidebar from './components/Sidebar'
-import Dashboard from './pages/Dashboard'
-import Activities from './pages/Activities'
-import ActivityDetailPage from './pages/ActivityDetail'
-import FitnessChartPage from './pages/FitnessChartPage'
-import ZoneAnalysis from './pages/ZoneAnalysis'
-import Records from './pages/Records'
-import Settings from './pages/Settings'
-import PerformanceAnalysis from './pages/PerformanceAnalysis'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import Shell from './components/Shell.tsx'
+import Actividades from './pages/Actividades.tsx'
+import Ajustes from './pages/Ajustes.tsx'
+import Analisis from './pages/Analisis.tsx'
+import Camino from './pages/Camino.tsx'
+import Detalle from './pages/Detalle.tsx'
+import Hoy from './pages/Hoy.tsx'
+import Mas from './pages/Mas.tsx'
+import Nutricion from './pages/Nutricion.tsx'
+import Rendimiento from './pages/Rendimiento.tsx'
+import Salud from './pages/Salud.tsx'
 
 export default function App() {
-  const loadActivities = useActivityStore(s => s.loadActivities)
-  const loadStats = useActivityStore(s => s.loadStats)
-  const loadSyncStatus = useActivityStore(s => s.loadSyncStatus)
-  const pollForUpdates = useActivityStore(s => s.pollForUpdates)
-  const activityCount = useActivityStore(s => s.activities.length)
-
-  useEffect(() => {
-    loadActivities()
-    loadStats()
-    loadSyncStatus()
-  }, [loadActivities, loadStats, loadSyncStatus])
-
-  // While empty, poll often so the first sync shows up; otherwise every 60s.
-  useEffect(() => {
-    const intervalMs = activityCount === 0 ? 5_000 : 60_000
-    const id = window.setInterval(() => {
-      void pollForUpdates()
-    }, intervalMs)
-    return () => window.clearInterval(id)
-  }, [pollForUpdates, activityCount])
-
   return (
     <BrowserRouter>
-      <div className="flex min-h-screen">
-        <Sidebar />
-        <main className="flex-1 overflow-hidden flex flex-col">
-          <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/activities" element={<Activities />} />
-            <Route path="/activity/:id" element={<ActivityDetailPage />} />
-            <Route path="/fitness" element={<FitnessChartPage />} />
-            <Route path="/zones" element={<ZoneAnalysis />} />
-            <Route path="/records" element={<Records />} />
-            <Route path="/performance" element={<PerformanceAnalysis />} />
-            <Route path="/settings" element={<Settings />} />
-          </Routes>
-        </main>
-      </div>
+      <Routes>
+        <Route element={<Shell />}>
+          <Route index element={<Hoy />} />
+          <Route path="entrenos" element={<Actividades />} />
+          <Route path="entrenos/:id" element={<Detalle />} />
+          <Route path="salud" element={<Salud />} />
+          <Route path="nutricion" element={<Nutricion />} />
+          <Route path="mas" element={<Mas />} />
+          <Route path="rendimiento" element={<Rendimiento />} />
+          <Route path="camino" element={<Camino />} />
+          <Route path="analisis" element={<Analisis />} />
+          <Route path="ajustes" element={<Ajustes />} />
+        </Route>
+      </Routes>
     </BrowserRouter>
   )
 }

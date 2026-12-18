@@ -1,34 +1,55 @@
 @import "tailwindcss";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
+@import "@fontsource/inter/700.css";
+@import "@fontsource/inter/800.css";
 
 @theme {
-  --color-garmin-blue: #0079c1;
-  --color-garmin-dark: #003d6b;
-  --color-run: #ef4444;
-  --color-ride: #f97316;
-  --color-swim: #3b82f6;
-  --color-other: #8b5cf6;
-
-  --color-zone1: #22c55e;
-  --color-zone2: #84cc16;
-  --color-zone3: #eab308;
-  --color-zone4: #f97316;
-  --color-zone5: #ef4444;
+  --color-bg: #0a0e13;
+  --color-card: #111823;
+  --color-nav: #0d1219;
+  --color-line: #1b2430;
+  --color-muted: #7d8b9c;
+  --color-faint: #566377;
+  --color-lime: #c6f432;
+  --color-ink: #e6edf3;
+  --font-sans: "Inter", "Segoe UI", Roboto, sans-serif;
 }
 
-* {
-  box-sizing: border-box;
+html, body, #root {
+  min-height: 100%;
+  background: #0a0e13;
+  color: #e6edf3;
 }
 
 body {
   margin: 0;
-  background: #0f172a;
-  color: #e2e8f0;
-  font-family: system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  font-family: var(--font-sans);
 }
 
-/* Leaflet overrides */
+button, a, input, select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.field {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 1px solid #1b2430;
+  background: #0d151d;
+  color: #e6edf3;
+  padding: 12px 14px;
+  font-size: 16px;
+}
+
+.field:focus {
+  outline: 2px solid #c6f432;
+  outline-offset: 1px;
+}
+
 .leaflet-container {
-  background: #1e293b;
-  border-radius: 0.5rem;
+  background: #0d151d;
+  font-family: inherit;
 }
